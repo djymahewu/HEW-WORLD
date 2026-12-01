@@ -1,0 +1,9 @@
+{
+  "appId": "com.hew.world",
+  "appName": "HEW WORLD",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
