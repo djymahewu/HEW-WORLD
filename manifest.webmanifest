@@ -1,0 +1,19 @@
+{
+  "name": "HEW WORLD",
+  "short_name": "HEW WORLD",
+  "description": "Explore an open-world city inspired by Eswatini.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#07111d",
+  "theme_color": "#07111d",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
