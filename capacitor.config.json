@@ -1,6 +1,6 @@
 {
-  "appId": "com.hew.world",
-  "appName": "HEW WORLD",
+  "appId": "com.hew.wrapper",
+  "appName": "HEW WRAPPER",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "server": {
