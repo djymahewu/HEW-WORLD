@@ -1,49 +1,53 @@
-# HEW WORLD 🌍
+# HEW WRAPPER
 
-HEW WORLD is an original, mobile-friendly 3D exploration game inspired by the energy and neighbourhoods of Eswatini. It uses original code and procedural 3D scenery; it is not affiliated with GTA and does not use GTA characters or assets.
+A reusable Android WebView wrapper foundation for HEW products. This repository is now dedicated to the wrapper project; the former HEW WORLD source remains preserved on the `main` branch.
 
-## Current playable build
-- Third-person 3D city with roads, buildings, trees, streetlights and soft shadows
-- Original City Plaza, HEW Music Studio and Sunset Market landmarks
-- Walk and drive modes with a drivable blue car
-- Animated walking legs, chase camera and speed readout
-- Exploration objectives with in-game credits
-- Mobile touch controls, keyboard controls and minimap-style HUD
-- Installable PWA support and offline app-shell caching
+## Project goals
 
-## Play online
-Open the production site: https://hew-world.vercel.app
+- Build separate Android APKs for individual HEW products from one maintained wrapper foundation.
+- Use a restricted, HTTPS-only WebView with explicit host allowlisting.
+- Request only permissions that a specific product genuinely needs.
+- Keep navigation inside approved product domains and handle external links safely.
+- Recover gracefully from web-content errors without hiding security warnings.
+- Produce reproducible debug builds through GitHub Actions.
+- Add signed release builds only after a secure signing process is configured.
 
-On Android, open the site in Chrome, use the browser menu and choose **Install app** or **Add to Home screen** when available. This installs the web app; it is not the same as a standalone APK.
+## Repository layout
 
-## Run locally
+- `src/` — wrapper demo interface and web entry point.
+- `capacitor.config.json` — Capacitor Android application identity.
+- `wrapper.config.json` — product identity and allowed website origins.
+- `scripts/` — validation and build helpers.
+- `.github/workflows/android-apk.yml` — automated Android debug APK build.
+
+## Safety principles
+
+The wrapper must not bypass Google Play Protect, suppress Android security warnings, or request broad permissions to make an APK appear trusted. A clean rebuild is not proof that a detection is a false positive. Each APK must be scanned and its exact detection investigated before distribution.
+
+## Development
+
+Requirements: Node.js 20 and Java 17 for the Android workflow.
+
 ```bash
 npm install
 npm run dev
-```
-
-## Production build
-```bash
 npm run build
 ```
 
-## Android APK build
-The repository includes `.github/workflows/android-apk.yml`. In GitHub:
+## Android debug APK
+
 1. Open the repository's **Actions** tab.
-2. Select **Build HEW WORLD Android APK**.
-3. Choose **Run workflow** on the `main` branch.
-4. When the run succeeds, open the run and download the **HEW-WORLD-Android-APK** artifact.
+2. Select **Build HEW WRAPPER Android APK**.
+3. Run the workflow on the `hew-wrapper` branch.
+4. Download the generated debug APK artifact from the completed run.
 
-The workflow generates the Capacitor Android project, builds a debug APK and uploads it as a temporary workflow artifact. A debug APK is suitable for testing; a signed release APK/AAB and Play Store release require a separate signing setup.
+Debug APKs are for testing only. A signed release APK/AAB requires a separately managed signing key and release configuration.
 
-## Controls
-- Walk: WASD or arrow keys; use the on-screen directional pad on mobile
-- Enter/exit vehicle: **GET IN CAR / GET OUT**
-- Drive: forward/back and left/right controls
+## Product configuration
 
-## Development roadmap
-- Larger connected districts and more detailed Eswatini-inspired locations
-- Better vehicle physics, traffic and ambient audio
-- Day/night and weather systems
-- More exploration missions, shops and customisable player profile
-- Optimised Android performance and signed release packaging
+Set the app name, Android application ID, start URL and exact allowed HTTPS origins in `wrapper.config.json`. Do not add domains until their ownership and purpose have been verified. Never place API keys, passwords or signing credentials in this file.
+
+## Branch strategy
+
+- `main` — preserved former HEW WORLD project.
+- `hew-wrapper` — active HEW WRAPPER development.
