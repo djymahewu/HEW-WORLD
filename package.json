@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "wrapper:validate": "node scripts/validate-wrapper-config.mjs",
+    "wrapper:sync-native-config": "node scripts/sync-capacitor-config.mjs",
     "android:add": "npx cap add android",
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android"
