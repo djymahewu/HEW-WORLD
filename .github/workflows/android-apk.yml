@@ -38,6 +38,8 @@ jobs:
         run: npm install
       - name: Validate wrapper configuration
         run: npm run wrapper:validate
+      - name: Generate native security configuration
+        run: npm run wrapper:sync-native-config
       - name: Build web shell
         run: npm run build
       - name: Generate Android project
