@@ -1,52 +1,99 @@
-import React,{useEffect,useRef,useState} from 'react';
-import{createRoot}from'react-dom/client';
-import*as THREE from'three';
-import'./style.css';
-function Game(){
- const objectivesFallback=[{name:'THE CITY PLAZA',hint:'Visit the central meeting point'},{name:'HEW MUSIC STUDIO',hint:'Discover the local creative hub'},{name:'SUNSET MARKET',hint:'Explore the neighbourhood market'}];
- const mountRef=useRef(null),gameRef=useRef(null);const[mode,setMode]=useState('walk'),[speed,setSpeed]=useState(0),[missionIndex,setMissionIndex]=useState(0),[credits,setCredits]=useState(250);
- useEffect(()=>{
-  const mount=mountRef.current,scene=new THREE.Scene();scene.background=new THREE.Color('#9cc8dc');scene.fog=new THREE.Fog('#9cc8dc',65,220);
-  const camera=new THREE.PerspectiveCamera(65,mount.clientWidth/mount.clientHeight,.1,500);
-  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.setSize(mount.clientWidth,mount.clientHeight);renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
-  scene.add(new THREE.HemisphereLight(0xdff3ff,0x68735a,2.1));const sun=new THREE.DirectionalLight(0xffefcf,2.2);sun.position.set(-35,65,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;sun.shadow.bias=-.0002;scene.add(sun);
-  function makeTexture(draw,size=512){const canvas=document.createElement('canvas');canvas.width=canvas.height=size;const ctx=canvas.getContext('2d');draw(ctx,size);const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();return tex;}
-  const grassTex=makeTexture((ctx,s)=>{ctx.fillStyle='#87966e';ctx.fillRect(0,0,s,s);for(let i=0;i<18000;i++){const x=Math.random()*s,y=Math.random()*s;ctx.fillStyle=Math.random()>.5?'rgba(42,75,39,.18)':'rgba(220,208,147,.13)';ctx.fillRect(x,y,1+Math.random()*2,1+Math.random()*3);}});
-  grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.repeat.set(24,24);
-  const asphaltTex=makeTexture((ctx,s)=>{ctx.fillStyle='#30363b';ctx.fillRect(0,0,s,s);for(let i=0;i<24000;i++){const v=35+Math.random()*55;ctx.fillStyle='rgba('+v+','+v+','+v+',.16)';ctx.fillRect(Math.random()*s,Math.random()*s,1+Math.random()*2,1+Math.random()*2);}});
-  asphaltTex.wrapS=asphaltTex.wrapT=THREE.RepeatWrapping;asphaltTex.repeat.set(5,1);
-  const facadeTex=makeTexture((ctx,s)=>{ctx.fillStyle='#b8b5a9';ctx.fillRect(0,0,s,s);for(let y=22;y<s;y+=66){for(let x=18;x<s;x+=72){ctx.fillStyle='#344a59';ctx.fillRect(x,y,39,43);ctx.fillStyle='#8db7c5';ctx.fillRect(x+4,y+4,31,34);ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(x+5,y+5,3,32);ctx.fillStyle='#777d7c';ctx.fillRect(x-4,y+42,47,5);}}});
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({map:grassTex,color:'#ffffff',roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-  const roadMat=new THREE.MeshStandardMaterial({map:asphaltTex,color:'#ffffff',roughness:.94}),lineMat=new THREE.MeshStandardMaterial({color:'#e9dfb6',roughness:.8});
-  function road(x,z,w,d){const r=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),roadMat);r.position.set(x,.045,z);r.receiveShadow=true;scene.add(r);if(w>d){for(let i=-Math.floor(w/8);i<=Math.floor(w/8);i++){const dash=new THREE.Mesh(new THREE.BoxGeometry(2.3,.02,.12),lineMat);dash.position.set(x+i*8,.095,z);scene.add(dash);}}else{for(let i=-Math.floor(d/8);i<=Math.floor(d/8);i++){const dash=new THREE.Mesh(new THREE.BoxGeometry(.12,.02,2.3),lineMat);dash.position.set(x,.095,z+i*8);scene.add(dash);}}}
-  road(0,0,180,12);road(0,-55,180,10);road(0,55,180,10);road(-65,0,10,130);road(65,0,10,130);
-  const buildingMats=['#d8c8ad','#c6d0d2','#d6b89a','#b9c6bd','#e0d9c9','#b8b0a2'].map(c=>new THREE.MeshStandardMaterial({map:facadeTex,color:c,roughness:.88})),windowMat=new THREE.MeshStandardMaterial({color:'#6e9eae',metalness:.25,roughness:.3}),roofMat=new THREE.MeshStandardMaterial({color:'#59636a'});
-  for(let x=-85;x<=85;x+=18)for(let z=-82;z<=82;z+=18){if(Math.abs(z)<11||Math.abs(z-55)<10||Math.abs(z+55)<10||Math.abs(x+65)<10||Math.abs(x-65)<10||(Math.abs(x-28)<11&&Math.abs(z-25)<11)||(Math.abs(x+28)<11&&Math.abs(z-25)<11)||(Math.abs(x-28)<11&&Math.abs(z+25)<11))continue;const h=5+Math.random()*17,w=8+Math.random()*4,d=8+Math.random()*4,b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(Math.random()*buildingMats.length)]);b.position.set(x,h/2,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.2,.35,d+.2),roofMat);roof.position.set(x,h+.12,z);scene.add(roof);for(let yy=2.3;yy<h-1;yy+=2.7)for(let xx=-w/2+1.4;xx<w/2;xx+=2.5){const win=new THREE.Mesh(new THREE.BoxGeometry(.95,1.15,.08),windowMat);win.position.set(x+xx,yy,z+d/2+.05);scene.add(win);}}
-  const streetLightMat=new THREE.MeshStandardMaterial({color:'#253542',metalness:.65,roughness:.4}),lampMat=new THREE.MeshStandardMaterial({color:'#fff1c5',emissive:'#ffcf70',emissiveIntensity:1.1});for(let z=-70;z<=70;z+=28){for(const side of[-1,1]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,6,8),streetLightMat);pole.position.set(side*8,3,z);pole.castShadow=true;scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(.9,.09,.09),streetLightMat);arm.position.set(side*7.6,5.8,z);scene.add(arm);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.2,8,8),lampMat);lamp.position.set(side*7.2,5.7,z);scene.add(lamp);}}
-  const trunkMat=new THREE.MeshStandardMaterial({color:'#65452e'}),leafMat=new THREE.MeshStandardMaterial({color:'#3f754c',roughness:1});
-  for(let i=0;i<55;i++){const x=(Math.random()-.5)*175,z=(Math.random()-.5)*175;if(Math.abs(z)<9||Math.abs(x)<9||Math.abs(z-55)<8||Math.abs(z+55)<8)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2,7),trunkMat);trunk.position.set(x,1,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.35,8,7),leafMat);crown.position.set(x,3,z);crown.scale.y=1.15;crown.castShadow=true;scene.add(crown);}
-  const player=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),new THREE.MeshStandardMaterial({color:'#1769aa'}));body.position.y=1.15;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),new THREE.MeshStandardMaterial({color:'#9a6848'}));head.position.y=2;head.castShadow=true;player.add(head);const limbMat=new THREE.MeshStandardMaterial({color:'#202b39',roughness:.85});const legs=new THREE.Group();for(const side of[-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.48,3,6),limbMat);leg.position.set(side*.16,.42,0);leg.castShadow=true;legs.add(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),new THREE.MeshStandardMaterial({color:'#1769aa'}));arm.position.set(side*.48,1.2,0);arm.rotation.z=side*.12;arm.castShadow=true;player.add(arm);}player.add(legs);player.position.set(0,0,8);scene.add(player);
-  const car=new THREE.Group(),carBody=new THREE.Mesh(new THREE.BoxGeometry(2.2,.72,4),new THREE.MeshStandardMaterial({color:'#1267b5',metalness:.55,roughness:.32}));carBody.position.y=.75;carBody.castShadow=true;car.add(carBody);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.8,1.9),new THREE.MeshStandardMaterial({color:'#233d4c',metalness:.3,roughness:.2}));cabin.position.set(0,1.48,-.15);car.add(cabin);const wheelMat=new THREE.MeshStandardMaterial({color:'#111820',roughness:.92}),rimMat=new THREE.MeshStandardMaterial({color:'#aeb9c2',metalness:.85,roughness:.24});for(const x of[-1.08,1.08])for(const z of[-1.25,1.25]){const wheel=new THREE.Group();const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.24,24),wheelMat);tyre.rotation.z=Math.PI/2;wheel.add(tyre);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.255,16),rimMat);rim.rotation.z=Math.PI/2;wheel.add(rim);wheel.position.set(x,.42,z);wheel.traverse(o=>{if(o.isMesh)o.castShadow=true;});car.add(wheel);}
-  const headlampMat=new THREE.MeshStandardMaterial({color:'#fff1c7',emissive:'#fff0c2',emissiveIntensity:.65});for(const x of[-.72,.72]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.2,.06),headlampMat);lamp.position.set(x,.88,2.02);car.add(lamp);const tail=new THREE.Mesh(new THREE.BoxGeometry(.38,.2,.06),new THREE.MeshStandardMaterial({color:'#a92625',emissive:'#4d0808'}));tail.position.set(x,.85,-2.02);car.add(tail);}
-  const grille=new THREE.Mesh(new THREE.BoxGeometry(.8,.18,.07),new THREE.MeshStandardMaterial({color:'#17232c',metalness:.4}));grille.position.set(0,.62,2.04);car.add(grille);car.position.set(4,0,8);scene.add(car);
-  const objectives=[{name:'THE CITY PLAZA',hint:'Visit the central meeting point',pos:new THREE.Vector3(28,0,25)},{name:'HEW MUSIC STUDIO',hint:'Discover the local creative hub',pos:new THREE.Vector3(-28,0,25)},{name:'SUNSET MARKET',hint:'Explore the neighbourhood market',pos:new THREE.Vector3(28,0,-25)}];
-  const plaza=new THREE.Mesh(new THREE.BoxGeometry(15,.18,13),new THREE.MeshStandardMaterial({color:'#b9b7a9',roughness:.95}));plaza.position.set(28,.12,25);scene.add(plaza);for(let i=0;i<4;i++){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,3.2,8),new THREE.MeshStandardMaterial({color:'#e6e0d1'}));pillar.position.set(22+i*4,1.8,19);pillar.castShadow=true;scene.add(pillar);}const plazaSign=new THREE.Mesh(new THREE.BoxGeometry(8,1.1,.25),new THREE.MeshStandardMaterial({color:'#123c59',emissive:'#061a2a'}));plazaSign.position.set(28,3.1,18.2);scene.add(plazaSign);
-  const studio=new THREE.Mesh(new THREE.BoxGeometry(11,4.5,9),new THREE.MeshStandardMaterial({color:'#354958',roughness:.8}));studio.position.set(-28,2.25,25);studio.castShadow=true;scene.add(studio);const studioRoof=new THREE.Mesh(new THREE.BoxGeometry(11.8,.45,9.8),new THREE.MeshStandardMaterial({color:'#182a38',metalness:.3}));studioRoof.position.set(-28,4.7,25);scene.add(studioRoof);const studioWindow=new THREE.Mesh(new THREE.BoxGeometry(5,1.3,.12),new THREE.MeshStandardMaterial({color:'#48b8dc',emissive:'#0a4d68',emissiveIntensity:.7}));studioWindow.position.set(-28,2.7,20.4);scene.add(studioWindow);const studioSign=new THREE.Mesh(new THREE.BoxGeometry(7,.8,.18),new THREE.MeshStandardMaterial({color:'#0868a7',emissive:'#063d6d'}));studioSign.position.set(-28,4,20.2);scene.add(studioSign);
-  for(let i=0;i<3;i++){const stall=new THREE.Mesh(new THREE.BoxGeometry(3.2,1.5,2.5),new THREE.MeshStandardMaterial({color:['#d6b88b','#b9c8c3','#c99d82'][i]}));stall.position.set(22+i*4,1,-25);stall.castShadow=true;scene.add(stall);const canopy=new THREE.Mesh(new THREE.BoxGeometry(3.8,.22,3),new THREE.MeshStandardMaterial({color:['#d84e43','#e8c84c','#398d79'][i]}));canopy.position.set(22+i*4,2,-25);scene.add(canopy);}
-  const beaconMat=new THREE.MeshStandardMaterial({color:'#36baff',emissive:'#087acb',emissiveIntensity:2});objectives.forEach(o=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.12,8,32),beaconMat);ring.rotation.x=Math.PI/2;ring.position.set(o.pos.x,.22,o.pos.z);scene.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.28,4,10,1,true),new THREE.MeshBasicMaterial({color:'#45c5ff',transparent:true,opacity:.25,side:THREE.DoubleSide}));beam.position.set(o.pos.x,2,o.pos.z);scene.add(beam);});
-  const keys={};let active='walk',yaw=0,velocity=0,walkClock=0;const down=e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();},up=e=>keys[e.key.toLowerCase()]=false;window.addEventListener('keydown',down);window.addEventListener('keyup',up);
-  gameRef.current={keys,player,car,setMode:m=>{active=m;setMode(m);}};let last=0,frame;
-  let objectiveCheck=0,missionIndexLocal=0;const animate=t=>{frame=requestAnimationFrame(animate);const dt=Math.min((t-last)/1000||0,.04);last=t;const forward=keys.w||keys.arrowup,back=keys.s||keys.arrowdown,left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright;
-   if(active==='walk'){const dir=(forward?1:0)-(back?1:0),turn=(left?1:0)-(right?1:0);if(dir!==0){walkClock+=dt*10;legs.children.forEach((leg,i)=>{leg.rotation.x=Math.sin(walkClock+i*Math.PI)*.55;});yaw+=turn*dt*2.1;player.position.x+=Math.sin(yaw)*dir*dt*7;player.position.z+=Math.cos(yaw)*dir*dt*7;}else{legs.children.forEach(leg=>leg.rotation.x*=.8);yaw+=turn*dt*1.4;}player.rotation.y=yaw;camera.position.lerp(new THREE.Vector3(player.position.x-Math.sin(yaw)*7,4.2,player.position.z-Math.cos(yaw)*7),.08);camera.lookAt(player.position.x,1.4,player.position.z);player.visible=true;car.visible=true;
-   }else{velocity+=(forward?13:0)-(back?13:0);velocity*=Math.pow(.94,dt*60);velocity=THREE.MathUtils.clamp(velocity,-8,19);const steer=(left?1:0)-(right?1:0);car.rotation.y+=steer*dt*(.7+Math.abs(velocity)*.035);car.position.x+=Math.sin(car.rotation.y)*velocity*dt;car.position.z+=Math.cos(car.rotation.y)*velocity*dt;camera.position.lerp(new THREE.Vector3(car.position.x-Math.sin(car.rotation.y)*9,5.5,car.position.z-Math.cos(car.rotation.y)*9),.075);camera.lookAt(car.position.x,1,car.position.z);player.visible=false;car.visible=true;if(Math.floor(t/180)!==Math.floor((t-dt*1000)/180))setSpeed(Math.round(Math.abs(velocity)*6));}
-   if(t-objectiveCheck>250){objectiveCheck=t;const activePos=active==='walk'?player.position:car.position;if(missionIndexLocal<objectives.length&&activePos.distanceTo(objectives[missionIndexLocal].pos)<5.5){missionIndexLocal++;setMissionIndex(missionIndexLocal);setCredits(v=>v+100);}}
-   renderer.render(scene,camera);};animate(0);
-  const resize=()=>{camera.aspect=mount.clientWidth/mount.clientHeight;camera.updateProjectionMatrix();renderer.setSize(mount.clientWidth,mount.clientHeight);};window.addEventListener('resize',resize);
-  return()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);renderer.dispose();mount.removeChild(renderer.domElement);};
- },[]);
- const press=(key,on)=>{if(gameRef.current)gameRef.current.keys[key]=on;};
- const toggleDrive=()=>{const g=gameRef.current;if(!g)return;if(mode==='walk'){g.car.position.copy(g.player.position);g.car.position.x+=2;g.car.rotation.y=g.player.rotation.y;g.setMode('drive');}else{g.player.position.copy(g.car.position);g.player.position.x-=2;g.setMode('walk');}};
- const hold=(key)=>({onTouchStart:()=>press(key,true),onTouchEnd:()=>press(key,false),onTouchCancel:()=>press(key,false),onMouseDown:()=>press(key,true),onMouseUp:()=>press(key,false),onMouseLeave:()=>press(key,false)});
- return <main className="game-shell"><div className="game-view" ref={mountRef}/><header className="topbar"><div className="brand"><span className="brand-mark">H</span><div><strong>HEW WORLD</strong><small>ESWATINI · OPEN WORLD</small></div></div><div className="status"><i/> WORLD ONLINE <span>V0.1</span></div></header><section className="mission"><small>HEW CITY · EXPLORATION</small><strong>{missionIndex<objectivesFallback.length?objectivesFallback[missionIndex].name:'CITY EXPLORER'}</strong><span>{missionIndex<objectivesFallback.length?objectivesFallback[missionIndex].hint:'All local discoveries completed · free roam'}</span><em>{Math.min(missionIndex,3)} / 3 DISCOVERIES</em></section><aside className="game-stats"><span>¢ {credits.toLocaleString()}</span><span>EXPLORER LVL 1</span></aside><div className="mini-map"><div className="map-road map-road-a"/><div className="map-road map-road-b"/><div className="map-road map-road-c"/><i className="map-player"/><b>HEW CITY</b></div><div className="crosshair">+</div><div className="controls"><div className="move-pad"><button {...hold('w')}>▲</button><div><button {...hold('a')}>◀</button><button {...hold('s')}>▼</button><button {...hold('d')}>▶</button></div></div><div className="right-controls"><button className="drive-btn" onClick={toggleDrive}>{mode==='walk'?'GET IN CAR':'GET OUT'}</button><small>{mode==='drive'?'SPEED '+speed+' KM/H':'WASD / ARROWS TO MOVE'}</small></div></div><footer className="bottom-note"><span>●</span> V1 PLAYABLE CITY BUILD <span className="desktop-hint"> · WASD / ARROW KEYS</span></footer></main>;
+import React, { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import config from '../wrapper.config.json';
+import './style.css';
+
+function App() {
+  const [state, setState] = useState('checking');
+  const [message, setMessage] = useState('Checking the product configuration…');
+
+  useEffect(() => {
+    const target = (config.startUrl || '').trim();
+    const allowedOrigins = Array.isArray(config.allowedOrigins) ? config.allowedOrigins : [];
+
+    if (!target) {
+      setState('template');
+      setMessage('No product website has been assigned to this wrapper yet.');
+      return;
+    }
+
+    try {
+      const parsed = new URL(target);
+      const isAllowed = parsed.protocol === 'https:' &&
+        !parsed.username && !parsed.password &&
+        allowedOrigins.includes(parsed.origin);
+
+      if (!isAllowed) {
+        setState('blocked');
+        setMessage('The configured website does not match an approved HTTPS origin. Navigation was stopped.');
+        return;
+      }
+
+      setState('opening');
+      setMessage(`Opening ${parsed.hostname} securely…`);
+      window.location.replace(parsed.href);
+    } catch {
+      setState('blocked');
+      setMessage('The configured website address is invalid. Navigation was stopped.');
+    }
+  }, []);
+
+  const domains = config.allowedOrigins || [];
+
+  return (
+    <main className="shell">
+      <div className="glow glow-one" />
+      <div className="glow glow-two" />
+      <header className="topbar">
+        <a className="brand" href="#" aria-label="HEW Wrapper home">
+          <span className="brand-mark">H</span>
+          <span><strong>HEW</strong><small>WRAPPER ENGINE</small></span>
+        </a>
+        <span className="version">ANDROID FOUNDATION <i>V1.0</i></span>
+      </header>
+
+      <section className="hero">
+        <div className="eyebrow"><span className="pulse" /> SHARED ANDROID ENGINE</div>
+        <h1>One engine.<br /><span>Every HEW app.</span></h1>
+        <p className="intro">A reusable, security-first Android shell for HEW products. Each product gets its own app identity and an explicitly approved website.</p>
+
+        <div className={`status-card ${state}`}>
+          <div className="status-icon">{state === 'blocked' ? '!' : state === 'opening' ? '↗' : state === 'template' ? '◇' : '·'}</div>
+          <div className="status-copy">
+            <strong>{state === 'blocked' ? 'Navigation blocked' : state === 'opening' ? 'Secure handoff' : state === 'template' ? 'Template ready' : 'Checking configuration'}</strong>
+            <span>{message}</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid">
+        <article className="feature">
+          <div className="feature-icon">01</div>
+          <h2>HTTPS only</h2>
+          <p>Product destinations must use encrypted HTTPS connections.</p>
+        </article>
+        <article className="feature">
+          <div className="feature-icon">02</div>
+          <h2>Origin allowlist</h2>
+          <p>Only exact website origins configured for this build stay in the app WebView.</p>
+        </article>
+        <article className="feature">
+          <div className="feature-icon">03</div>
+          <h2>Minimal access</h2>
+          <p>No broad device permissions or background services by default.</p>
+        </article>
+      </section>
+
+      <section className="config-panel">
+        <div className="panel-heading"><span>BUILD IDENTITY</span><b>{config.appName}</b></div>
+        <div className="config-row"><span>Android package</span><code>{config.appId}</code></div>
+        <div className="config-row"><span>Approved origins</span><b>{domains.length}</b></div>
+        <div className="config-row"><span>Product website</span><b>{config.startUrl ? 'Configured' : 'Not configured'}</b></div>
+      </section>
+
+      <footer><span>HEW DIGITAL ENGINEERING</span><span>SECURE BY CONFIGURATION · NOT BY WARNING BYPASS</span></footer>
+    </main>
+  );
 }
-createRoot(document.getElementById('root')).render(<Game/>);
+
+createRoot(document.getElementById('root')).render(<App />);
